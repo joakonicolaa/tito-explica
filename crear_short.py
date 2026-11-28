@@ -21,6 +21,31 @@ TRANS = 0.25                     # duración de cada transición (s)
 AQUI = Path(__file__).resolve().parent
 PJ_DIR = AQUI / "assets" / "personaje"
 PJ_ALTO = 840
+# formas de aparecer: abajo_izq, abajo_der, asoma_izq, asoma_der, centro, grande_izq, grande_der
+POSICIONES = ["asoma_der", "abajo_izq", "centro", "asoma_izq", "grande_der", "abajo_der", "grande_izq"]
+
+
+def pose(nombre):
+    """Devuelve (alto, giro_grados, espejo, x, y) como expresiones de ffmpeg."""
+    e = "max(0\\,(0.35-t))"           # entrada en los primeros 0.35 s
+    rebote = "12*sin(t*7)"
+    if nombre == "abajo_izq":
+        return PJ_ALTO, 0, False, "-40", f"H-h+30+{e}*1500+{rebote}"
+    if nombre == "abajo_der":
+        return PJ_ALTO, 0, True, "W-w+40", f"H-h+30+{e}*1500+{rebote}"
+    if nombre == "asoma_izq":   # se asoma inclinado desde el borde izquierdo
+        return 1000, 28, False, f"-w*0.42-{e}*1800+8*sin(t*3)", "180+6*sin(t*5)"
+    if nombre == "asoma_der":
+        return 1000, -28, True, f"W-w*0.58+{e}*1800-8*sin(t*3)", "180+6*sin(t*5)"
+    if nombre == "centro":      # salta desde abajo en el centro
+        return 720, 0, False, "(W-w)/2", f"H-h+20+{e}*1800+10*abs(sin(t*6))"
+    if nombre == "grande_izq":  # primer plano, cortado por el borde
+        return 1300, 8, False, f"-w*0.36-{e}*1500", f"H-h*0.6+{rebote}"
+    if nombre == "grande_der":
+        return 1300, -8, True, f"W-w*0.64+{e}*1500", f"H-h*0.6+{rebote}"
+    return pose("abajo_izq")
+
+
 EMOCIONES = ["sorprendido", "normal", "preocupado", "normal", "feliz", "enojado", "feliz"]
 MODELO_UPSCALE = AQUI / "models" / "realesr-animevideov3.pth"
 URL_MODELO = "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-animevideov3.pth"
@@ -161,7 +186,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 
 # ---------- vídeo ----------
-def clip_escena(fondo, dur, destino, idx, palabras, emocion, es_video=False):
+def clip_escena(fondo, dur, destino, idx, palabras, emocion, posicion, es_video=False):
     frames = int(dur * FPS) + 1
     zoom = [
         "z='1+0.10*on/{f}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2'",
@@ -177,10 +202,10 @@ def clip_escena(fondo, dur, destino, idx, palabras, emocion, es_video=False):
         fondo_f = f"[0:v]zoompan={zoom}:d={frames}:s={W}x{H}:fps={FPS},"
         entrada = ["-loop", "1", "-i", str(fondo)]
 
-    lado = idx % 2                      # alterna izquierda / derecha
-    flip = ",hflip" if lado == 1 else ""
-    x = "-40" if lado == 0 else "W-w+40"
-    y = "H-h+30+max(0\\,(0.3-t))*1500+12*sin(t*7)"
+    alto, giro, espejo, x, y = pose(posicion)
+    flip = ",hflip" if espejo else ""
+    if giro:
+        flip += f",rotate={giro}*PI/180:c=none:ow=rotw({giro}*PI/180):oh=roth({giro}*PI/180)"
     # boca: abierta a ratos mientras dice cada palabra (lip-sync simple)
     habla = "+".join(f"between(t\\,{a:.2f}\\,{b:.2f})" for _, a, b in palabras) or "0"
     abierta = f"gt({habla}\\,0)*lt(mod(t\\,0.2)\\,0.12)"
@@ -191,7 +216,7 @@ def clip_escena(fondo, dur, destino, idx, palabras, emocion, es_video=False):
         entrada += ["-loop", "1", "-i", str(PJ_DIR / c)]
     f = [fondo_f + "eq=saturation=1.12:contrast=1.04,unsharp=5:5:0.6[bg]"]
     for i in range(4):
-        f.append(f"[{i+1}:v]scale=-1:{PJ_ALTO}{flip},format=rgba[c{i}]")
+        f.append(f"[{i+1}:v]scale=-1:{alto},format=rgba{flip}[c{i}]")
     ov = f"overlay=x='{x}':y='{y}':eval=frame"
     f.append(f"[bg][c0]{ov}[v0]")
     f.append(f"[v0][c1]{ov}:enable='not({abierta})'[v1]")
@@ -232,12 +257,13 @@ async def main(ruta_guion):
         palabras = await narrar(esc["texto"], mp3)
         d = duracion(mp3)
         emocion = esc.get("emocion") or EMOCIONES[i % len(EMOCIONES)]
+        posicion = esc.get("posicion") or POSICIONES[i % len(POSICIONES)]
         if not (PJ_DIR / f"cuerpo_{emocion}.png").exists():
             emocion = "normal"
         clip_pexels = tmp / f"{i}_pexels.mp4"
         if clip_pexels.exists() or buscar_video_pexels(esc.get("video"), clip_pexels, pexels_usados):
             print("   fondo: video real de Pexels")
-            clip_escena(clip_pexels, d + TRANS, mp4, i, palabras, emocion, es_video=True)
+            clip_escena(clip_pexels, d + TRANS, mp4, i, palabras, emocion, posicion, es_video=True)
             todas += [(p, a + t0, b + t0) for p, a, b in palabras]
             inicios.append(t0); t0 += d
             clips.append(mp4); audios.append(mp3)
@@ -246,7 +272,7 @@ async def main(ruta_guion):
             descargar_imagen(f"{estilo}, {esc['imagen']}, no people, no characters", raw, semilla + i)
         if not fondo.exists():
             reescalar(raw, fondo)
-        clip_escena(fondo, d + TRANS, mp4, i, palabras, emocion)
+        clip_escena(fondo, d + TRANS, mp4, i, palabras, emocion, posicion)
         todas += [(p, a + t0, b + t0) for p, a, b in palabras]
         inicios.append(t0); t0 += d
         clips.append(mp4); audios.append(mp3)

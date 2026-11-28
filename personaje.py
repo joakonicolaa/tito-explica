@@ -21,8 +21,9 @@ TRAZO = 13
 GORRO = "#E8562A"       # gorro de aviador naranja
 GORRO_SOMBRA = "#B83F1C"
 GAFAS = "#7FD3F7"
-BUFANDA = "#2BB3A3"     # bufanda turquesa
-CAMISA = "#F2C14E"      # chaleco mostaza
+TRAJE = "#24345E"        # traje azul marino
+TRAJE_SOMBRA = "#1A2647"
+CORBATA = "#D93A3A"      # corbata roja
 
 CX, CY, R = 300, 360, 205   # cabeza
 
@@ -64,18 +65,19 @@ def cuerpo(emocion):
     # zapatos
     s.append(f'<g fill="{NEGRO}"><ellipse cx="220" cy="1020" rx="48" ry="22"/>'
              f'<ellipse cx="380" cy="1020" rx="48" ry="22"/></g>')
-    # torso (chaleco)
-    s.append(f'<path d="M238 585 Q300 560 362 585 L378 800 Q300 822 222 800 Z" fill="{CAMISA}" '
+    # traje: saco, camisa blanca, corbata y pañuelo
+    s.append(f'<path d="M222 590 Q300 562 378 590 L396 812 Q300 836 204 812 Z" fill="{TRAJE}" '
              f'stroke="{NEGRO}" stroke-width="{TRAZO}" stroke-linejoin="round"/>')
-    s.append(f'<path d="M300 590 L300 805" stroke="{NEGRO}" stroke-width="7"/>'
-             f'<circle cx="285" cy="660" r="7" fill="{NEGRO}"/><circle cx="285" cy="720" r="7" fill="{NEGRO}"/>')
+    s.append(f'<path d="M262 578 L300 690 L338 578 Z" fill="#FFFFFF" stroke="{NEGRO}" stroke-width="8" stroke-linejoin="round"/>')
+    s.append(f'<path d="M290 596 L310 596 L318 612 L308 680 L300 694 L292 680 L282 612 Z" fill="{CORBATA}" '
+             f'stroke="{NEGRO}" stroke-width="6" stroke-linejoin="round"/>')
+    s.append(f'<path d="M258 582 L300 700 L262 650 L240 600 Z" fill="{TRAJE_SOMBRA}" stroke="{NEGRO}" stroke-width="7" stroke-linejoin="round"/>'
+             f'<path d="M342 582 L300 700 L338 650 L360 600 Z" fill="{TRAJE_SOMBRA}" stroke="{NEGRO}" stroke-width="7" stroke-linejoin="round"/>')
+    s.append(f'<path d="M300 700 L300 820" stroke="{NEGRO}" stroke-width="6"/>'
+             f'<circle cx="314" cy="735" r="7" fill="#E8C35A"/><circle cx="314" cy="780" r="7" fill="#E8C35A"/>'
+             f'<path d="M332 668 L366 668 L362 690 L336 690 Z" fill="{CORBATA}" stroke="{NEGRO}" stroke-width="5"/>')
     # cabeza
     s.append(f'<circle cx="{CX}" cy="{CY}" r="{R}" fill="#FFFFFF" stroke="{NEGRO}" stroke-width="{TRAZO}"/>')
-    # bufanda (por delante del cuello)
-    s.append(f'<path d="M205 548 Q300 600 395 548 L402 598 Q300 650 198 598 Z" fill="{BUFANDA}" '
-             f'stroke="{NEGRO}" stroke-width="{TRAZO-2}" stroke-linejoin="round"/>'
-             f'<path d="M345 600 L372 700 L328 708 L318 612 Z" fill="{BUFANDA}" stroke="{NEGRO}" '
-             f'stroke-width="{TRAZO-2}" stroke-linejoin="round"/>')
     # gorro de aviador con gafas
     s.append(f'<path d="M{CX-R+8} {CY-40} Q{CX-R+10} {CY-R-40} {CX} {CY-R-38} '
              f'Q{CX+R-10} {CY-R-40} {CX+R-8} {CY-40} Q{CX} {CY-120} {CX-R+8} {CY-40} Z" '
