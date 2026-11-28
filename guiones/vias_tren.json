@@ -1,0 +1,22 @@
+{
+  "titulo": "Por qué las vías del tren están llenas de piedras",
+  "descripcion": "Parecen piedras tiradas al azar... pero sin ellas los trenes descarrilarían. #curiosidades #trenes #ingenieria #shorts",
+  "tags": ["curiosidades", "trenes", "ingenieria", "sabias que", "shorts"],
+  "estilo": "3D cartoon render, low poly, vibrant colors, cinematic lighting, vertical composition, a small cute round-headed cartoon character with a red explorer cap and big expressive eyes",
+  "escenas": [
+    {"texto": "Si quitas estas piedras de las vías, el tren se sale en menos de un año.",
+     "imagen": "a cartoon train derailing off broken railway tracks, dramatic, dust flying, the character shocked in foreground"},
+    {"texto": "Parecen piedras tiradas al azar, pero se llaman balasto, y cada una está ahí por una razón.",
+     "imagen": "close-up of railway tracks with sharp grey crushed stones, the character kneeling and looking at a stone with a magnifying glass"},
+    {"texto": "Un tren de carga pesa miles de toneladas, y toda esa fuerza aplasta los durmientes contra el suelo.",
+     "imagen": "a giant heavy freight train pressing down on wooden railway sleepers, arrows showing force, the character holding his head worried"},
+    {"texto": "Las piedras tienen bordes afilados, así que se traban entre sí como un rompecabezas y reparten el peso.",
+     "imagen": "cutaway diagram of interlocking angular stones under a railway track like a puzzle, the character pointing proudly"},
+    {"texto": "Además, cuando llueve, el agua se escapa entre los huecos y la vía no se convierte en barro.",
+     "imagen": "heavy rain falling on railway tracks, water draining through stones, the character holding a tiny umbrella"},
+    {"texto": "Y como las plantas no pueden crecer ahí, sus raíces nunca levantan los rieles.",
+     "imagen": "weeds trying to grow but failing on clean railway stones, the character smiling with arms crossed"},
+    {"texto": "Así que la próxima vez que veas esas piedras, recuerda: si las quitas, el tren se sale.",
+     "imagen": "a modern train speeding safely on perfect tracks at sunset, the character waving goodbye"}
+  ]
+}
