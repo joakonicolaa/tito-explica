@@ -33,7 +33,7 @@ NO repitas estos temas: {usados}
 Devuelve SOLO JSON válido con este formato:
 {{"titulo": "...", "descripcion": "1-2 frases + 4 hashtags incluido #shorts",
  "tags": ["..."],
- "escenas": [{{"texto": "frase narrada", "imagen": "descripción EN INGLÉS solo del ESCENARIO u objetos de la escena (sin personas ni personajes), concreta y visual"}}]}}"""
+ "escenas": [{{"texto": "frase narrada", "imagen": "descripción EN INGLÉS solo del ESCENARIO u objetos de la escena (sin personas ni personajes), concreta y visual", "video": "2-3 palabras EN INGLÉS para buscar un clip de stock real de la escena, ej: rain railway"}}]}}"""
 
 ESTILO = None  # el estilo de fondo vive en crear_short.py (ESTILO_FONDO)
 

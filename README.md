@@ -16,6 +16,11 @@ Créala en https://aistudio.google.com/apikey y guárdala en el repo, en
 Con eso ya funciona: en **Actions → Short diario → Run workflow** se genera un video,
 que puedes descargar desde la ejecución (sección *Artifacts*).
 
+### Clips de video reales (opcional, gratis)
+Crea una clave en https://www.pexels.com/api/ y guárdala como secreto `PEXELS_API_KEY`
+(en tu PC: `set PEXELS_API_KEY=tu_clave` en Windows). Así cada escena usa un clip HD real de fondo;
+si no hay clave, usa la imagen de IA reescalada.
+
 ### 2. Subida automática a YouTube (opcional)
 1. En https://console.cloud.google.com crea un proyecto y activa la **YouTube Data API v3**.
 2. Ve a **Pantalla de consentimiento OAuth**: elige tipo Externo y añade tu correo como usuario de prueba.
@@ -29,7 +34,7 @@ los videos subidos por API quedan en **privado**. Puedes publicarlos o programar
 
 ## Uso manual
 ```
-pip install -r requirements.txt     # además necesitas FFmpeg instalado
+pip install -r requirements.txt     # además necesitas FFmpeg instalado (no hace falta tarjeta gráfica)
 python crear_short.py guiones/vias_tren.json
 ```
 

@@ -71,6 +71,36 @@ def reescalar(origen, destino):
     img.crop((x, y, x + W * 2, y + H * 2)).save(destino, quality=95)
 
 
+# ---------- clips de video reales (Pexels, gratis con clave) ----------
+def buscar_video_pexels(consulta, destino, usados):
+    """Descarga un clip vertical HD de Pexels. Devuelve True si lo consigue."""
+    clave = os.environ.get("PEXELS_API_KEY")
+    if not clave or not consulta:
+        return False
+    url = ("https://api.pexels.com/videos/search?" + urllib.parse.urlencode(
+        {"query": consulta, "orientation": "portrait", "size": "medium", "per_page": 15}))
+    try:
+        req = urllib.request.Request(url, headers={"Authorization": clave, "User-Agent": "shorts-bot"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            videos = json.load(r).get("videos", [])
+        for v in videos:
+            if v["id"] in usados or v.get("duration", 0) < 4:
+                continue
+            archivos = [f for f in v["video_files"] if f.get("height") and f["height"] >= 1280
+                        and f["height"] > f["width"] and f["file_type"] == "video/mp4"]
+            if not archivos:
+                continue
+            mejor = min(archivos, key=lambda f: abs(f["height"] - 1920))
+            req = urllib.request.Request(mejor["link"], headers={"User-Agent": "shorts-bot"})
+            with urllib.request.urlopen(req, timeout=180) as r:
+                destino.write_bytes(r.read())
+            usados.add(v["id"])
+            return True
+    except Exception as e:
+        print(f"   (Pexels no disponible: {e}; uso imagen IA)")
+    return False
+
+
 # ---------- voz ----------
 async def narrar(texto, destino):
     com = edge_tts.Communicate(texto, VOZ, rate=VELOCIDAD, boundary="WordBoundary",
@@ -129,7 +159,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 
 # ---------- vídeo ----------
-def clip_escena(fondo, dur, destino, idx):
+def clip_escena(fondo, dur, destino, idx, es_video=False):
     frames = int(dur * FPS) + 1
     zoom = [
         "z='1+0.10*on/{f}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2'",
@@ -142,11 +172,18 @@ def clip_escena(fondo, dur, destino, idx):
     flip = ",hflip" if lado == 1 else ""
     # entra desde abajo y luego rebota suavemente mientras habla
     y = "H-h+60+max(0\\,(0.3-t))*1500+14*sin(t*7)"
-    filtro = (f"[0:v]zoompan={zoom}:d={frames}:s={W}x{H}:fps={FPS},"
+    if es_video:
+        fondo_filtro = (f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
+                        f"fps={FPS},setpts=PTS-STARTPTS,")
+        entrada = ["-stream_loop", "-1", "-i", str(fondo)]
+    else:
+        fondo_filtro = f"[0:v]zoompan={zoom}:d={frames}:s={W}x{H}:fps={FPS},"
+        entrada = ["-loop", "1", "-i", str(fondo)]
+    filtro = (fondo_filtro +
               f"eq=saturation=1.12:contrast=1.04,unsharp=5:5:0.6[bg];"
               f"[1:v]scale=-1:760{flip},format=rgba[pj];"
               f"[bg][pj]overlay=x='{x}':y='{y}':eval=frame,format=yuv420p[v]")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", str(fondo),
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *entrada,
         "-loop", "1", "-i", str(PERSONAJE), "-filter_complex", filtro, "-map", "[v]",
         "-frames:v", str(frames), "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast",
         "-crf", "16", str(destino)], check=True)
@@ -168,17 +205,26 @@ async def main(ruta_guion):
     estilo = g.get("estilo_fondo", ESTILO_FONDO)
 
     todas, inicios, clips, audios, t0 = [], [], [], [], 0.0
+    pexels_usados = set()
     n = len(g["escenas"])
     for i, esc in enumerate(g["escenas"]):
         print(f"Escena {i+1}/{n}: {esc['texto'][:50]}...")
         mp3, raw, fondo, mp4 = (tmp / f"{i}.mp3", tmp / f"{i}_raw.jpg",
                                 tmp / f"{i}_hd.jpg", tmp / f"{i}.mp4")
         palabras = await narrar(esc["texto"], mp3)
+        d = duracion(mp3)
+        clip_pexels = tmp / f"{i}_pexels.mp4"
+        if clip_pexels.exists() or buscar_video_pexels(esc.get("video"), clip_pexels, pexels_usados):
+            print("   fondo: video real de Pexels")
+            clip_escena(clip_pexels, d + TRANS, mp4, i, es_video=True)
+            todas += [(p, a + t0, b + t0) for p, a, b in palabras]
+            inicios.append(t0); t0 += d
+            clips.append(mp4); audios.append(mp3)
+            continue
         if not raw.exists():
             descargar_imagen(f"{estilo}, {esc['imagen']}, no people, no characters", raw, semilla + i)
         if not fondo.exists():
             reescalar(raw, fondo)
-        d = duracion(mp3)
         clip_escena(fondo, d + TRANS, mp4, i)
         todas += [(p, a + t0, b + t0) for p, a, b in palabras]
         inicios.append(t0); t0 += d
@@ -195,7 +241,9 @@ async def main(ruta_guion):
         filtro.append(f"{prev}[{i}:v]xfade=transition={efectos[i % len(efectos)]}:"
                       f"duration={TRANS}:offset={inicios[i]:.3f}[x{i}]")
         prev = f"[x{i}]"
-    filtro.append(f"{prev}ass={tmp/'subs.ass'}[v]")
+    subs = str(tmp / "subs.ass").replace("\\", "/").replace(":", "\\:")
+    fuentes = str(AQUI / "assets" / "fuentes").replace("\\", "/").replace(":", "\\:")
+    filtro.append(f"{prev}ass='{subs}':fontsdir='{fuentes}'[v]")
     video = tmp / "video.mp4"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *entradas, "-filter_complex",
         ";".join(filtro), "-map", "[v]", "-c:v", "libx264", "-preset", "medium",

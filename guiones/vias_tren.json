@@ -11,31 +11,38 @@
   "escenas": [
     {
       "texto": "Si quitas estas piedras de las vías, el tren se sale en menos de un año.",
-      "imagen": "a cartoon freight train derailing off broken railway tracks in a canyon, dust and debris flying, dramatic"
+      "imagen": "a cartoon freight train derailing off broken railway tracks in a canyon, dust and debris flying, dramatic",
+      "video": "train derailment"
     },
     {
       "texto": "Parecen piedras tiradas al azar, pero se llaman balasto, y cada una está ahí por una razón.",
-      "imagen": "extreme close-up of railway tracks on a bed of sharp grey crushed stones, sunny day, shallow depth of field"
+      "imagen": "extreme close-up of railway tracks on a bed of sharp grey crushed stones, sunny day, shallow depth of field",
+      "video": "railway gravel"
     },
     {
       "texto": "Un tren de carga pesa miles de toneladas, y toda esa fuerza aplasta los durmientes contra el suelo.",
-      "imagen": "a giant heavy freight train crossing a long railway, huge wheels pressing on wooden sleepers, low angle"
+      "imagen": "a giant heavy freight train crossing a long railway, huge wheels pressing on wooden sleepers, low angle",
+      "video": "freight train"
     },
     {
       "texto": "Las piedras tienen bordes afilados, así que se traban entre sí como un rompecabezas y reparten el peso.",
-      "imagen": "cutaway cross-section diagram of interlocking angular grey stones under a railway track, educational illustration"
+      "imagen": "cutaway cross-section diagram of interlocking angular grey stones under a railway track, educational illustration",
+      "video": "railroad track stones"
     },
     {
       "texto": "Además, cuando llueve, el agua se escapa entre los huecos y la vía no se convierte en barro.",
-      "imagen": "heavy rain storm over railway tracks, water draining between the stones, puddles, moody lighting"
+      "imagen": "heavy rain storm over railway tracks, water draining between the stones, puddles, moody lighting",
+      "video": "rain railway"
     },
     {
       "texto": "Y como las plantas no pueden crecer ahí, sus raíces nunca levantan los rieles.",
-      "imagen": "clean railway tracks with stones and a few failed dry weeds at the edge, sunny countryside"
+      "imagen": "clean railway tracks with stones and a few failed dry weeds at the edge, sunny countryside",
+      "video": "railway tracks countryside"
     },
     {
       "texto": "Así que la próxima vez que veas esas piedras, recuerda: si las quitas, el tren se sale.",
-      "imagen": "a modern high-speed train speeding safely on perfect tracks at golden sunset, motion blur"
+      "imagen": "a modern high-speed train speeding safely on perfect tracks at golden sunset, motion blur",
+      "video": "high speed train"
     }
   ]
 }
