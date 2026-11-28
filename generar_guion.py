@@ -33,10 +33,9 @@ NO repitas estos temas: {usados}
 Devuelve SOLO JSON válido con este formato:
 {{"titulo": "...", "descripcion": "1-2 frases + 4 hashtags incluido #shorts",
  "tags": ["..."],
- "escenas": [{{"texto": "frase narrada", "imagen": "descripción visual EN INGLÉS de la escena, concreta"}}]}}"""
+ "escenas": [{{"texto": "frase narrada", "imagen": "descripción EN INGLÉS solo del ESCENARIO u objetos de la escena (sin personas ni personajes), concreta y visual"}}]}}"""
 
-ESTILO = ("3D cartoon render, low poly, vibrant colors, cinematic lighting, vertical composition, "
-          "a small cute round-headed cartoon character with a red explorer cap and big expressive eyes")
+ESTILO = None  # el estilo de fondo vive en crear_short.py (ESTILO_FONDO)
 
 
 def main():
@@ -50,7 +49,6 @@ def main():
     with urllib.request.urlopen(req, timeout=120) as r:
         texto = json.load(r)["candidates"][0]["content"]["parts"][0]["text"]
     g = json.loads(re.sub(r"^```(json)?|```$", "", texto.strip()))
-    g["estilo"] = ESTILO
 
     nombre = datetime.now().strftime("%Y%m%d_%H%M")
     ruta = Path("guiones") / f"{nombre}.json"

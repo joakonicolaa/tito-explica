@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Genera un YouTube Short completo GRATIS a partir de un guion JSON.
 
-Voz: edge-tts (Microsoft Edge, gratis, sin clave)
-Imágenes: Pollinations.ai (gratis, sin clave)
-Subtítulos palabra por palabra: tiempos que devuelve edge-tts
-Montaje: FFmpeg
+- Voz: edge-tts (gratis, sin clave)
+- Fondos: Pollinations.ai (gratis) + reescalado IA local Real-ESRGAN (nitidez)
+- Personaje fijo (assets/personaje.png) animado encima de cada fondo
+- Transiciones con "whoosh", música opcional (assets/musica/*.mp3)
+- Subtítulos de 1-3 palabras con la palabra activa resaltada, en la zona baja
 
 Uso: python crear_short.py guiones/vias_tren.json
 """
-import asyncio, json, os, random, subprocess, sys, urllib.parse, urllib.request
+import asyncio, json, os, random, subprocess, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 
 import edge_tts
@@ -16,17 +17,24 @@ import edge_tts
 VOZ = "es-MX-JorgeNeural"
 VELOCIDAD = "+12%"
 W, H, FPS = 1080, 1920, 30
+TRANS = 0.25                     # duración de cada transición (s)
+AQUI = Path(__file__).resolve().parent
+PERSONAJE = AQUI / "assets" / "personaje.png"
+MODELO_UPSCALE = AQUI / "models" / "realesr-animevideov3.pth"
+URL_MODELO = "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-animevideov3.pth"
+ESTILO_FONDO = ("3D cartoon render, pixar style, vibrant colors, cinematic lighting, "
+                "highly detailed environment, vertical composition, no text")
 
 
+# ---------- imágenes ----------
 def descargar_imagen(prompt, destino, semilla):
-    url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt)
+    url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt[:900])
            + f"?width=768&height=1344&nologo=true&seed={semilla}")
-    import time
     for intento in range(8):
         try:
             with urllib.request.urlopen(url, timeout=180) as r:
                 destino.write_bytes(r.read())
-            time.sleep(5)  # respetar límite gratuito
+            time.sleep(5)  # respetar el límite gratuito
             return
         except Exception as e:
             print(f"   reintento imagen ({e})")
@@ -34,10 +42,39 @@ def descargar_imagen(prompt, destino, semilla):
     raise RuntimeError("No se pudo generar la imagen")
 
 
+_modelo = None
+def reescalar(origen, destino):
+    """Real-ESRGAN x4 en CPU (~6 s por imagen). Si falla, usa lanczos."""
+    global _modelo
+    from PIL import Image
+    try:
+        import numpy as np, torch
+        from spandrel import ModelLoader
+        if _modelo is None:
+            if not MODELO_UPSCALE.exists():
+                MODELO_UPSCALE.parent.mkdir(exist_ok=True)
+                urllib.request.urlretrieve(URL_MODELO, MODELO_UPSCALE)
+            _modelo = ModelLoader().load_from_file(str(MODELO_UPSCALE)).eval()
+        im = np.asarray(Image.open(origen).convert("RGB")).astype("float32") / 255
+        with torch.no_grad():
+            o = _modelo(torch.from_numpy(im).permute(2, 0, 1)[None])
+        img = Image.fromarray((o[0].permute(1, 2, 0).clamp(0, 1).numpy() * 255).astype("uint8"))
+    except Exception as e:
+        print(f"   (reescalado IA no disponible: {e}; uso lanczos)")
+        img = Image.open(origen).convert("RGB")
+    # recortar la franja inferior (marca de agua) y llevar a 2x de 1080x1920
+    w, h = img.size
+    img = img.crop((0, 0, w, int(h * 0.96)))
+    escala = max(W * 2 / img.width, H * 2 / img.height)
+    img = img.resize((round(img.width * escala), round(img.height * escala)), Image.LANCZOS)
+    x, y = (img.width - W * 2) // 2, (img.height - H * 2) // 2
+    img.crop((x, y, x + W * 2, y + H * 2)).save(destino, quality=95)
+
+
+# ---------- voz ----------
 async def narrar(texto, destino):
-    """Crea el mp3 y devuelve [(palabra, inicio_s, fin_s)]."""
     com = edge_tts.Communicate(texto, VOZ, rate=VELOCIDAD, boundary="WordBoundary",
-                              proxy=os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy"))
+                               proxy=os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy"))
     palabras = []
     with open(destino, "wb") as f:
         async for c in com.stream():
@@ -55,78 +92,139 @@ def duracion(archivo):
          "-of", "csv=p=0", str(archivo)]).strip())
 
 
+# ---------- subtítulos ----------
 def ts(s):
     return f"{int(s//3600)}:{int(s%3600//60):02d}:{s%60:05.2f}"
 
 
 def crear_ass(palabras, destino):
+    grupos, actual = [], []
+    for i, (p, a, b) in enumerate(palabras):
+        actual.append((p, a, b))
+        sig = palabras[i + 1] if i + 1 < len(palabras) else None
+        if len(actual) == 3 or not sig or sig[1] - b > 0.18:
+            grupos.append(actual); actual = []
     cab = f"""[Script Info]
 PlayResX: {W}
 PlayResY: {H}
+WrapStyle: 2
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: S,Inter,105,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,7,3,5,60,60,0,1
+Style: S,Inter ExtraBold,92,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,1,0,1,9,5,2,50,50,640,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
-    lineas = []
-    for i, (p, ini, fin) in enumerate(palabras):
-        fin = palabras[i + 1][1] if i + 1 < len(palabras) else fin + 0.3
-        # palabra activa en amarillo con pequeño "pop"
-        txt = r"{\fscx80\fscy80\t(0,80,\fscx100\fscy100)}" + p.upper()
-        if len(p) > 6 or p[-1:] in ",.!?":
-            txt = r"{\c&H00E5FF&}" + txt
-        lineas.append(f"Dialogue: 0,{ts(ini)},{ts(fin)},S,,0,0,0,,{txt}")
-    destino.write_text(cab + "\n".join(lineas), encoding="utf-8")
+    eventos = []
+    for gi, g in enumerate(grupos):
+        fin_grupo = grupos[gi + 1][0][1] if gi + 1 < len(grupos) else g[-1][2] + 0.4
+        for wi, (p, a, b) in enumerate(g):
+            fin = g[wi + 1][1] if wi + 1 < len(g) else fin_grupo
+            partes = [(r"{\c&H00D7FF&\fscx112\fscy112}" + q + r"{\c&HFFFFFF&\fscx100\fscy100}")
+                      if wj == wi else q for wj, (q, _, _) in enumerate(g)]
+            pop = r"{\fscx85\fscy85\t(0,90,\fscx100\fscy100)}" if wi == 0 else ""
+            eventos.append(f"Dialogue: 0,{ts(a)},{ts(fin)},S,,0,0,0,,{pop}{' '.join(partes)}")
+    destino.write_text(cab + "\n".join(eventos), encoding="utf-8")
 
 
-def clip_escena(img, dur, destino):
+# ---------- vídeo ----------
+def clip_escena(fondo, dur, destino, idx):
     frames = int(dur * FPS) + 1
-    zoom = random.choice([
-        "zoompan=z='1+0.12*on/{f}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2'",
-        "zoompan=z='1.12-0.12*on/{f}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2'",
-        "zoompan=z='1.1':x='(iw-iw/zoom)*on/{f}':y='ih/2-ih/zoom/2'",
-    ]).format(f=frames)
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", str(img),
-        "-vf", f"scale={W*2}:{H*2},{zoom}:d={frames}:s={W}x{H}:fps={FPS},format=yuv420p",
-        "-frames:v", str(frames), "-c:v", "libx264", "-preset", "veryfast", str(destino)],
-        check=True)
+    zoom = [
+        "z='1+0.10*on/{f}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2'",
+        "z='1.10-0.10*on/{f}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2'",
+        "z='1.08':x='(iw-iw/zoom)*on/{f}':y='ih/2-ih/zoom/2'",
+        "z='1.08':x='(iw-iw/zoom)*(1-on/{f})':y='ih/2-ih/zoom/2'",
+    ][idx % 4].format(f=frames)
+    lado = idx % 2  # el personaje alterna izquierda / derecha
+    x = "W*0.0" if lado == 0 else "W-w"
+    flip = ",hflip" if lado == 1 else ""
+    # entra desde abajo y luego rebota suavemente mientras habla
+    y = "H-h+60+max(0\\,(0.3-t))*1500+14*sin(t*7)"
+    filtro = (f"[0:v]zoompan={zoom}:d={frames}:s={W}x{H}:fps={FPS},"
+              f"eq=saturation=1.12:contrast=1.04,unsharp=5:5:0.6[bg];"
+              f"[1:v]scale=-1:760{flip},format=rgba[pj];"
+              f"[bg][pj]overlay=x='{x}':y='{y}':eval=frame,format=yuv420p[v]")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", str(fondo),
+        "-loop", "1", "-i", str(PERSONAJE), "-filter_complex", filtro, "-map", "[v]",
+        "-frames:v", str(frames), "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast",
+        "-crf", "16", str(destino)], check=True)
+
+
+def whoosh(destino):
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
+        "anoisesrc=d=0.45:c=pink:a=0.9", "-af",
+        "highpass=f=400,lowpass=f=5000,afade=t=in:d=0.2,afade=t=out:st=0.2:d=0.25,volume=0.35",
+        str(destino)], check=True)
 
 
 async def main(ruta_guion):
     g = json.loads(Path(ruta_guion).read_text(encoding="utf-8"))
-    tmp = Path("salida") / Path(ruta_guion).stem
+    nombre = Path(ruta_guion).stem
+    tmp = Path("salida") / nombre
     tmp.mkdir(parents=True, exist_ok=True)
-    semilla = random.randint(1, 10**6)  # misma semilla = estilo más uniforme
+    semilla = random.randint(1, 10**6)
+    estilo = g.get("estilo_fondo", ESTILO_FONDO)
 
-    todas, t0, clips, audios = [], 0.0, [], []
+    todas, inicios, clips, audios, t0 = [], [], [], [], 0.0
+    n = len(g["escenas"])
     for i, esc in enumerate(g["escenas"]):
-        print(f"Escena {i+1}/{len(g['escenas'])}: {esc['texto'][:50]}...")
-        mp3, img, mp4 = tmp / f"{i}.mp3", tmp / f"{i}.jpg", tmp / f"{i}.mp4"
+        print(f"Escena {i+1}/{n}: {esc['texto'][:50]}...")
+        mp3, raw, fondo, mp4 = (tmp / f"{i}.mp3", tmp / f"{i}_raw.jpg",
+                                tmp / f"{i}_hd.jpg", tmp / f"{i}.mp4")
         palabras = await narrar(esc["texto"], mp3)
-        if not img.exists():
-            descargar_imagen(f"{g['estilo']}, {esc['imagen']}", img, semilla)
+        if not raw.exists():
+            descargar_imagen(f"{estilo}, {esc['imagen']}, no people, no characters", raw, semilla + i)
+        if not fondo.exists():
+            reescalar(raw, fondo)
         d = duracion(mp3)
-        clip_escena(img, d, mp4)
+        clip_escena(fondo, d + TRANS, mp4, i)
         todas += [(p, a + t0, b + t0) for p, a, b in palabras]
-        t0 += d
+        inicios.append(t0); t0 += d
         clips.append(mp4); audios.append(mp3)
 
-    lista = tmp / "lista.txt"
-    lista.write_text("".join(f"file '{c.resolve()}'\n" for c in clips))
-    alista = tmp / "alista.txt"
-    alista.write_text("".join(f"file '{a.resolve()}'\n" for a in audios))
     crear_ass(todas, tmp / "subs.ass")
 
-    final = Path("salida") / f"{Path(ruta_guion).stem}.mp4"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error",
-        "-f", "concat", "-safe", "0", "-i", str(lista),
-        "-f", "concat", "-safe", "0", "-i", str(alista),
-        "-vf", f"ass={tmp/'subs.ass'}", "-map", "0:v", "-map", "1:a",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "20",
-        "-c:a", "aac", "-b:a", "192k", "-shortest", str(final)], check=True)
+    # 1) vídeo: escenas unidas con transiciones sincronizadas con la voz + subtítulos
+    efectos = ["slideleft", "smoothup", "circleopen", "slideright", "wipeleft", "smoothdown"]
+    entradas, filtro, prev = [], [], "[0:v]"
+    for c in clips:
+        entradas += ["-i", str(c)]
+    for i in range(1, n):
+        filtro.append(f"{prev}[{i}:v]xfade=transition={efectos[i % len(efectos)]}:"
+                      f"duration={TRANS}:offset={inicios[i]:.3f}[x{i}]")
+        prev = f"[x{i}]"
+    filtro.append(f"{prev}ass={tmp/'subs.ass'}[v]")
+    video = tmp / "video.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *entradas, "-filter_complex",
+        ";".join(filtro), "-map", "[v]", "-c:v", "libx264", "-preset", "medium",
+        "-crf", "18", "-pix_fmt", "yuv420p", str(video)], check=True)
+
+    # 2) audio: voz + whoosh en cada transición + música opcional
+    alista = tmp / "alista.txt"
+    alista.write_text("".join(f"file '{a.resolve()}'\n" for a in audios))
+    voz = tmp / "voz.wav"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",
+        "-i", str(alista), str(voz)], check=True)
+    wh = tmp / "whoosh.wav"; whoosh(wh)
+
+    ins = ["-i", str(voz)]                     # entrada 1
+    partes, etiquetas = [], ["[1:a]"]
+    for i in range(1, n):                      # entradas 2..n
+        ins += ["-i", str(wh)]
+        partes.append(f"[{i+1}:a]adelay={max(0, int((inicios[i]-0.15)*1000))}:all=1[w{i}]")
+        etiquetas.append(f"[w{i}]")
+    musicas = sorted((AQUI / "assets" / "musica").glob("*.mp3"))
+    if musicas:
+        ins += ["-stream_loop", "-1", "-i", str(random.choice(musicas))]
+        partes.append(f"[{n+1}:a]volume=0.12[mus]"); etiquetas.append("[mus]")
+    partes.append(f"{''.join(etiquetas)}amix=inputs={len(etiquetas)}:duration=first:"
+                  f"normalize=0,loudnorm=I=-14:TP=-1.5[a]")
+    final = Path("salida") / f"{nombre}.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(video), *ins,
+        "-filter_complex", ";".join(partes), "-map", "0:v", "-map", "[a]",
+        "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", str(final)], check=True)
     print(f"\nListo: {final} ({duracion(final):.1f} s)")
 
 
