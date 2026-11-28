@@ -9,7 +9,7 @@ import json, os, re, sys, urllib.request
 from datetime import datetime
 from pathlib import Path
 
-MODELO = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+MODELO = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
 USADOS = Path("temas_usados.txt")
 
 PROMPT = """Eres guionista de un canal de YouTube Shorts en ESPAÑOL de curiosidades
@@ -38,29 +38,34 @@ Devuelve SOLO JSON válido con este formato:
 
 
 def main():
-    clave = os.environ["GEMINI_API_KEY"]
+    # En GitHub Actions viene de un secreto; en las sesiones de Claude la pone el proxy (valor ficticio aquí)
+    clave = os.environ.get("GEMINI_API_KEY", "PROXY_INYECTA_LA_CLAVE")
     usados = USADOS.read_text(encoding="utf-8").strip().splitlines() if USADOS.exists() else []
     ideas = Path("temas_ideas.txt")
-    tema = ""
+    tema, pendientes = "", []
     if ideas.exists():  # usar primero los temas de la lista (los virales que apuntaste)
         pendientes = [t for t in ideas.read_text(encoding="utf-8").splitlines() if t.strip()]
-        if pendientes:
-            tema = pendientes[0]
-            ideas.write_text("\n".join(pendientes[1:]) + "\n", encoding="utf-8")
-    cuerpo = {"contents": [{"parts": [{"text": PROMPT.format(usados="; ".join(usados[-200:]) or "ninguno")
-                                     + (f"\n\nTEMA OBLIGATORIO de este video: {tema}" if tema else "")}]}],
-              "generationConfig": {"temperature": 1.0, "responseMimeType": "application/json"}}
+        tema = pendientes[0] if pendientes else ""
+    texto_prompt = (PROMPT.format(usados="; ".join(usados[-200:]) or "ninguno")
+                    + (f"\n\nTEMA OBLIGATORIO de este video: {tema}" if tema else ""))
+    # Endpoint de Gemini compatible con OpenAI: la clave va como "Authorization: Bearer"
+    cuerpo = {"model": MODELO, "temperature": 1.0,
+              "response_format": {"type": "json_object"},
+              "messages": [{"role": "user", "content": texto_prompt}]}
     req = urllib.request.Request(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{MODELO}:generateContent?key={clave}",
-        data=json.dumps(cuerpo).encode(), headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=120) as r:
-        texto = json.load(r)["candidates"][0]["content"]["parts"][0]["text"]
+        "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        data=json.dumps(cuerpo).encode(),
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {clave}"})
+    with urllib.request.urlopen(req, timeout=180) as r:
+        texto = json.load(r)["choices"][0]["message"]["content"]
     g = json.loads(re.sub(r"^```(json)?|```$", "", texto.strip()))
 
     nombre = datetime.now().strftime("%Y%m%d_%H%M")
     ruta = Path("guiones") / f"{nombre}.json"
     ruta.parent.mkdir(exist_ok=True)
     ruta.write_text(json.dumps(g, ensure_ascii=False, indent=2), encoding="utf-8")
+    if tema:  # solo se quita de la lista si el guion salió bien
+        ideas.write_text("".join(t + "\n" for t in pendientes[1:]), encoding="utf-8")
     with USADOS.open("a", encoding="utf-8") as f:
         f.write(g["titulo"] + "\n")
     print(ruta)
