@@ -9,7 +9,7 @@
 
 Uso: python crear_short.py guiones/vias_tren.json
 """
-import asyncio, json, os, random, subprocess, sys, time, urllib.parse, urllib.request
+import asyncio, json, os, random, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 import edge_tts
@@ -63,7 +63,7 @@ def _cloudflare(modelo, prompt, semilla):
     import base64, uuid
     url = f"https://api.cloudflare.com/client/v4/accounts/{CF_CUENTA}/ai/run/@cf/{modelo}"
     token = os.environ.get("CF_API_TOKEN", "proxy-injected")
-    campos = {"prompt": prompt[:1900], "width": 768, "height": 1344, "seed": semilla}
+    campos = {"prompt": prompt[:1900], "width": 576, "height": 1024, "seed": semilla}  # el reescalador lo lleva a 2K
     if modelo.startswith("black-forest-labs/flux-2"):   # FLUX.2 pide multipart/form-data
         lim = uuid.uuid4().hex
         cuerpo = b"".join(
@@ -88,13 +88,26 @@ def _pollinations(prompt, semilla):
         return r.read()
 
 
+_cuota_cf_agotada = False
+
+
 def descargar_imagen(prompt, destino, semilla):
     """Cloudflare (FLUX.2, buena calidad) y, si falla, Pollinations como último recurso."""
+    global _cuota_cf_agotada
     for modelo in CF_MODELOS:
+        if _cuota_cf_agotada:
+            break
         for intento in range(2):
             try:
                 destino.write_bytes(_cloudflare(modelo, prompt, semilla))
                 return
+            except urllib.error.HTTPError as e:
+                if e.code == 429:   # cupo diario gratis agotado: es compartido por todos los modelos
+                    print("   Cupo diario gratis de Cloudflare agotado (se renueva a las 21:00 hora Argentina)")
+                    _cuota_cf_agotada = True
+                    break
+                print(f"   {modelo.split('/')[-1]} falló ({e}); reintento")
+                time.sleep(5)
             except Exception as e:
                 print(f"   {modelo.split('/')[-1]} falló ({e}); reintento")
                 time.sleep(5)
