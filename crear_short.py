@@ -159,7 +159,9 @@ def crear_ass(palabras, destino):
     for i, (p, a, b) in enumerate(palabras):
         actual.append((p, a, b))
         sig = palabras[i + 1] if i + 1 < len(palabras) else None
-        if len(actual) == 3 or not sig or sig[1] - b > 0.18:
+        largo = sum(len(w) for w, _, _ in actual) + len(actual) - 1
+        prox = len(sig[0]) + 1 if sig else 0
+        if len(actual) == 3 or not sig or sig[1] - b > 0.18 or largo + prox > 17:
             grupos.append(actual); actual = []
     cab = f"""[Script Info]
 PlayResX: {W}
