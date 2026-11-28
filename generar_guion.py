@@ -31,7 +31,7 @@ Datos reales y verificables. Español neutro latino. Nada de "hola" ni "suscríb
 NO repitas estos temas: {usados}
 
 Devuelve SOLO JSON válido con este formato:
-{{"titulo": "...", "descripcion": "1-2 frases + 4 hashtags incluido #shorts",
+{{"titulo": "...", "titulo_youtube": "el título + 1 emoji al final", "pregunta": "pregunta corta para el comentario que invite a responder, con emoji 👇", "descripcion": "1-2 frases + 4 hashtags incluido #shorts",
  "tags": ["..."],
  "escenas": [{{"texto": "frase narrada", "imagen": "descripción EN INGLÉS solo del ESCENARIO u objetos de la escena (sin personas ni personajes), concreta y visual", "emocion": "una de: normal, sorprendido, enojado, feliz, preocupado (la reacción del personaje)", "posicion": "una de: abajo_izq, abajo_der, asoma_izq, asoma_der, centro, grande_izq, grande_der (variar en cada escena; asoma = se asoma inclinado por el costado, grande = primer plano)", "video": "2-3 palabras EN INGLÉS para buscar un clip de stock real de la escena, ej: rain railway"}}]}}"""
 

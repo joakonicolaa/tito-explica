@@ -2,7 +2,7 @@ name: Short diario
 
 on:
   schedule:
-    - cron: "13 22 * * *"      # 1 video al día a las 19:13 hora Argentina (fase de arranque)
+    - cron: "17 14 * * *"      # genera y sube a las 11:17 (Arg); YouTube lo publica a las 19:00
   workflow_dispatch: {}         # botón para ejecutarlo a mano
 
 permissions:
@@ -33,9 +33,11 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-          YT_PRIVACY: ${{ vars.YT_PRIVACY || 'private' }}
+          YT_PRIVACY: ${{ vars.YT_PRIVACY || 'programado' }}
+          YT_HORA: ${{ vars.YT_HORA || '19:00' }}
         run: |
           if [ -z "$YT_REFRESH_TOKEN" ]; then echo "Sin credenciales de YouTube: solo se genera el video"; exit 0; fi
+          python subir_youtube.py --pendientes || true
           base=$(basename "${{ steps.guion.outputs.ruta }}" .json)
           python subir_youtube.py "${{ steps.guion.outputs.ruta }}" "salida/$base.mp4"
 
@@ -51,5 +53,6 @@ jobs:
           git config user.name "shorts-bot"
           git config user.email "shorts-bot@users.noreply.github.com"
           git add guiones temas_usados.txt temas_ideas.txt
+          git add comentarios_pendientes.txt 2>/dev/null || true
           git commit -m "Nuevo short: $(basename ${{ steps.guion.outputs.ruta }})" || true
           git push

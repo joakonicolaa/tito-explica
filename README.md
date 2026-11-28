@@ -21,13 +21,22 @@ Crea una clave en https://www.pexels.com/api/ y guárdala como secreto `PEXELS_A
 (en tu PC: `set PEXELS_API_KEY=tu_clave` en Windows). Así cada escena usa un clip HD real de fondo;
 si no hay clave, usa la imagen de IA reescalada.
 
-### 2. Subida automática a YouTube (opcional)
-1. En https://console.cloud.google.com crea un proyecto y activa la **YouTube Data API v3**.
-2. Ve a **Pantalla de consentimiento OAuth**: elige tipo Externo y añade tu correo como usuario de prueba.
-   Luego **publica la app** ("En producción"); si no, el token caduca a los 7 días.
-3. Ve a **Credenciales → Crear ID de cliente OAuth** de tipo *App de escritorio*, descarga el JSON y renómbralo a `client_secret.json`.
-4. En tu PC ejecuta: `pip install -r requirements.txt` y luego `python subir_youtube.py --autorizar`.
-5. Guarda como secretos `YT_CLIENT_ID`, `YT_CLIENT_SECRET` (están dentro del JSON) y `YT_REFRESH_TOKEN`.
+### 2. Subida automática a YouTube (se puede hacer desde el móvil)
+1. En https://console.cloud.google.com crea un proyecto llamado "Tito Explica".
+2. Busca **YouTube Data API v3** y pulsa **Habilitar**.
+3. Ve a **Pantalla de consentimiento OAuth**: tipo **Externo**, con tu correo como usuario de prueba. Después pulsa **Publicar app** (si no, el permiso caduca a los 7 días).
+4. Ve a **Credenciales → Crear credenciales → ID de cliente OAuth** de tipo **Aplicación web**,
+   y en "URI de redireccionamiento autorizados" pon: `https://developers.google.com/oauthplayground`
+   Copia el **ID de cliente** y el **Secreto de cliente**.
+5. Abre https://developers.google.com/oauthplayground, toca ⚙️ y marca **Use your own OAuth credentials**; pega el ID y el secreto.
+6. En el paso 1, escribe estos dos permisos y pulsa **Authorize APIs**:
+   `https://www.googleapis.com/auth/youtube.upload` y `https://www.googleapis.com/auth/youtube.force-ssl`
+   Entra con la cuenta del canal **Tito Explica** y acepta.
+7. En el paso 2, pulsa **Exchange authorization code for tokens** y copia el **Refresh token**.
+8. Guarda en GitHub (Settings → Secrets → Actions) los secretos `YT_CLIENT_ID`, `YT_CLIENT_SECRET` y `YT_REFRESH_TOKEN`.
+
+Cada día, a las 11:17 (hora de Argentina), el bot genera el video, lo sube **programado para las 19:00**
+y deja un comentario con una pregunta. Para cambiar la hora: Settings → Variables → `YT_HORA` (por ejemplo, `20:30`).
 
 ⚠️ Mientras Google no audite tu proyecto (la auditoría es gratis y se pide en el formulario de la API de YouTube),
 los videos subidos por API quedan en **privado**. Puedes publicarlos o programarlos desde YouTube Studio.
