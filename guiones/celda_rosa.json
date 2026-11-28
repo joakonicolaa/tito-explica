@@ -1,0 +1,28 @@
+{
+  "titulo": "La celda rosa que calmaba a los presos",
+  "descripcion": "En 1979 pintaron celdas de rosa chicle para calmar a los presos más violentos... y pasó algo inesperado. #curiosidades #psicologia #historia #shorts",
+  "tags": ["curiosidades", "psicologia", "rosa baker miller", "historia", "shorts"],
+  "escenas": [
+    {"texto": "Hubo cárceles que pintaron sus celdas de rosa chicle para calmar a los presos más peligrosos.",
+     "imagen": "a small prison cell painted entirely bright bubblegum pink, metal bed, barred door, dramatic lighting",
+     "video": "prison cell"},
+    {"texto": "En 1979, un investigador llamado Alexander Schauss tenía una idea muy extraña sobre los colores.",
+     "imagen": "a vintage 1970s research laboratory with color swatches and paint cans on a desk, warm lamp light",
+     "video": "vintage laboratory"},
+    {"texto": "Creía que mirar un tono exacto de rosa podía bajar la fuerza y la agresividad en pocos minutos.",
+     "imagen": "a big glowing pink paint swatch floating in a dark room, magical light rays",
+     "video": "pink paint"},
+    {"texto": "Así que una prisión naval de Seattle lo probó: pintaron una celda entera de ese rosa.",
+     "imagen": "exterior of an old naval prison building in Seattle on a cloudy day, gloomy atmosphere",
+     "video": "old prison building"},
+    {"texto": "Y durante meses, los guardias contaron que los presos se calmaban mucho más rápido.",
+     "imagen": "a quiet calm pink prison corridor with soft light, peaceful mood",
+     "video": "prison corridor"},
+    {"texto": "El color se hizo famoso, pero años después, otros estudios no lograron repetir el efecto.",
+     "imagen": "a messy scientist desk with charts, graphs and question marks, stacks of papers, night",
+     "video": "scientist papers"},
+    {"texto": "Hoy nadie sabe si funcionaba de verdad, pero algunas celdas del mundo siguen pintadas de rosa chicle.",
+     "imagen": "a bright bubblegum pink prison cell bathed in soft light, mysterious atmosphere",
+     "video": "pink room"}
+  ]
+}
