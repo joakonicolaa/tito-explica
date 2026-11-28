@@ -33,7 +33,7 @@ NO repitas estos temas: {usados}
 Devuelve SOLO JSON válido con este formato:
 {{"titulo": "...", "descripcion": "1-2 frases + 4 hashtags incluido #shorts",
  "tags": ["..."],
- "escenas": [{{"texto": "frase narrada", "imagen": "descripción EN INGLÉS solo del ESCENARIO u objetos de la escena (sin personas ni personajes), concreta y visual", "video": "2-3 palabras EN INGLÉS para buscar un clip de stock real de la escena, ej: rain railway"}}]}}"""
+ "escenas": [{{"texto": "frase narrada", "imagen": "descripción EN INGLÉS solo del ESCENARIO u objetos de la escena (sin personas ni personajes), concreta y visual", "emocion": "una de: normal, sorprendido, enojado, feliz, preocupado (la reacción del personaje)", "video": "2-3 palabras EN INGLÉS para buscar un clip de stock real de la escena, ej: rain railway"}}]}}"""
 
 
 

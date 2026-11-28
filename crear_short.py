@@ -19,7 +19,9 @@ VELOCIDAD = "+12%"
 W, H, FPS = 1080, 1920, 30
 TRANS = 0.25                     # duración de cada transición (s)
 AQUI = Path(__file__).resolve().parent
-PERSONAJE = AQUI / "assets" / "personaje.png"
+PJ_DIR = AQUI / "assets" / "personaje"
+PJ_ALTO = 840
+EMOCIONES = ["sorprendido", "normal", "preocupado", "normal", "feliz", "enojado", "feliz"]
 MODELO_UPSCALE = AQUI / "models" / "realesr-animevideov3.pth"
 URL_MODELO = "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-animevideov3.pth"
 ESTILO_FONDO = ("3D cartoon render, pixar style, vibrant colors, cinematic lighting, "
@@ -141,7 +143,7 @@ WrapStyle: 2
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: S,Inter ExtraBold,92,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,1,0,1,9,5,2,50,50,640,1
+Style: S,Inter ExtraBold,92,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,1,0,1,9,5,2,50,50,870,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -159,7 +161,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 
 # ---------- vídeo ----------
-def clip_escena(fondo, dur, destino, idx, es_video=False):
+def clip_escena(fondo, dur, destino, idx, palabras, emocion, es_video=False):
     frames = int(dur * FPS) + 1
     zoom = [
         "z='1+0.10*on/{f}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2'",
@@ -167,24 +169,38 @@ def clip_escena(fondo, dur, destino, idx, es_video=False):
         "z='1.08':x='(iw-iw/zoom)*on/{f}':y='ih/2-ih/zoom/2'",
         "z='1.08':x='(iw-iw/zoom)*(1-on/{f})':y='ih/2-ih/zoom/2'",
     ][idx % 4].format(f=frames)
-    lado = idx % 2  # el personaje alterna izquierda / derecha
-    x = "W*0.0" if lado == 0 else "W-w"
-    flip = ",hflip" if lado == 1 else ""
-    # entra desde abajo y luego rebota suavemente mientras habla
-    y = "H-h+60+max(0\\,(0.3-t))*1500+14*sin(t*7)"
     if es_video:
-        fondo_filtro = (f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
-                        f"fps={FPS},setpts=PTS-STARTPTS,")
+        fondo_f = (f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
+                   f"fps={FPS},setpts=PTS-STARTPTS,")
         entrada = ["-stream_loop", "-1", "-i", str(fondo)]
     else:
-        fondo_filtro = f"[0:v]zoompan={zoom}:d={frames}:s={W}x{H}:fps={FPS},"
+        fondo_f = f"[0:v]zoompan={zoom}:d={frames}:s={W}x{H}:fps={FPS},"
         entrada = ["-loop", "1", "-i", str(fondo)]
-    filtro = (fondo_filtro +
-              f"eq=saturation=1.12:contrast=1.04,unsharp=5:5:0.6[bg];"
-              f"[1:v]scale=-1:760{flip},format=rgba[pj];"
-              f"[bg][pj]overlay=x='{x}':y='{y}':eval=frame,format=yuv420p[v]")
+
+    lado = idx % 2                      # alterna izquierda / derecha
+    flip = ",hflip" if lado == 1 else ""
+    x = "-40" if lado == 0 else "W-w+40"
+    y = "H-h+30+max(0\\,(0.3-t))*1500+12*sin(t*7)"
+    # boca: abierta a ratos mientras dice cada palabra (lip-sync simple)
+    habla = "+".join(f"between(t\\,{a:.2f}\\,{b:.2f})" for _, a, b in palabras) or "0"
+    abierta = f"gt({habla}\\,0)*lt(mod(t\\,0.2)\\,0.12)"
+    parpadeo = f"lt(mod(t+{idx*0.7:.1f}\\,3.2)\\,0.13)"
+    capas = [f"cuerpo_{emocion}.png", f"boca_{emocion}_cerrada.png",
+             f"boca_{emocion}_abierta.png", "parpado.png"]
+    for c in capas:
+        entrada += ["-loop", "1", "-i", str(PJ_DIR / c)]
+    f = [fondo_f + "eq=saturation=1.12:contrast=1.04,unsharp=5:5:0.6[bg]"]
+    for i in range(4):
+        f.append(f"[{i+1}:v]scale=-1:{PJ_ALTO}{flip},format=rgba[c{i}]")
+    ov = f"overlay=x='{x}':y='{y}':eval=frame"
+    f.append(f"[bg][c0]{ov}[v0]")
+    f.append(f"[v0][c1]{ov}:enable='not({abierta})'[v1]")
+    f.append(f"[v1][c2]{ov}:enable='{abierta}'[v2]")
+    if emocion == "feliz":          # ojos ya cerrados en arco: no parpadea
+        parpadeo = "0"
+    f.append(f"[v2][c3]{ov}:enable='{parpadeo}',format=yuv420p[v]")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *entrada,
-        "-loop", "1", "-i", str(PERSONAJE), "-filter_complex", filtro, "-map", "[v]",
+        "-filter_complex", ";".join(f), "-map", "[v]",
         "-frames:v", str(frames), "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast",
         "-crf", "16", str(destino)], check=True)
 
@@ -198,6 +214,8 @@ def whoosh(destino):
 
 async def main(ruta_guion):
     g = json.loads(Path(ruta_guion).read_text(encoding="utf-8"))
+    if not (PJ_DIR / "parpado.png").exists():   # dibujar el personaje si falta
+        sys.path.insert(0, str(AQUI)); import personaje; personaje.main()
     nombre = Path(ruta_guion).stem
     tmp = Path("salida") / nombre
     tmp.mkdir(parents=True, exist_ok=True)
@@ -213,10 +231,13 @@ async def main(ruta_guion):
                                 tmp / f"{i}_hd.jpg", tmp / f"{i}.mp4")
         palabras = await narrar(esc["texto"], mp3)
         d = duracion(mp3)
+        emocion = esc.get("emocion") or EMOCIONES[i % len(EMOCIONES)]
+        if not (PJ_DIR / f"cuerpo_{emocion}.png").exists():
+            emocion = "normal"
         clip_pexels = tmp / f"{i}_pexels.mp4"
         if clip_pexels.exists() or buscar_video_pexels(esc.get("video"), clip_pexels, pexels_usados):
             print("   fondo: video real de Pexels")
-            clip_escena(clip_pexels, d + TRANS, mp4, i, es_video=True)
+            clip_escena(clip_pexels, d + TRANS, mp4, i, palabras, emocion, es_video=True)
             todas += [(p, a + t0, b + t0) for p, a, b in palabras]
             inicios.append(t0); t0 += d
             clips.append(mp4); audios.append(mp3)
@@ -225,7 +246,7 @@ async def main(ruta_guion):
             descargar_imagen(f"{estilo}, {esc['imagen']}, no people, no characters", raw, semilla + i)
         if not fondo.exists():
             reescalar(raw, fondo)
-        clip_escena(fondo, d + TRANS, mp4, i)
+        clip_escena(fondo, d + TRANS, mp4, i, palabras, emocion)
         todas += [(p, a + t0, b + t0) for p, a, b in palabras]
         inicios.append(t0); t0 += d
         clips.append(mp4); audios.append(mp3)
