@@ -15,49 +15,49 @@
   "escenas": [
     {
       "texto": "Ese diminuto agujero en la ventana del avión es lo único que evita una catástrofe aérea a diez mil metros.",
-      "imagen": "Extreme macro close-up of a tiny round bleed hole on a modern commercial airplane acrylic window.",
+      "imagen": "Extreme close-up of a commercial airplane passenger window, showing the tiny round breather hole near the bottom of the inner acrylic pane, bright sky and clouds outside, soft daylight",
       "emocion": "sorprendido",
       "posicion": "abajo_izq",
       "video": "airplane window hole"
     },
     {
       "texto": "Al volar tan alto, la presión dentro de la cabina es muchísimo mayor que la del aire congelado del exterior.",
-      "imagen": "Passenger airplane wing slicing through thick clouds at high cruising altitude under bright sunlight.",
+      "imagen": "Wide shot of a white passenger jet cruising high above a sea of clouds at sunrise, deep blue sky at the edge of the stratosphere, cinematic",
       "emocion": "preocupado",
       "posicion": "asoma_der",
       "video": "airplane flying clouds"
     },
     {
       "texto": "Sin una solución adecuada, esa gigantesca diferencia de fuerza destrozaría el vidrio y despresurizaría todo el fuselaje en segundos.",
-      "imagen": "Shattered cracked glass texture with high pressure wind swirling violently against glass fragments.",
+      "imagen": "Dramatic close-up of an airplane window with the outer acrylic pane cracking under pressure, glass fragments frozen in mid air, intense wind streaks, dark stormy sky",
       "emocion": "preocupado",
       "posicion": "centro",
       "video": "cracked glass pressure"
     },
     {
       "texto": "Por eso, las ventanillas están hechas con tres paneles transparentes distintos, dejando el panel exterior como el escudo principal.",
-      "imagen": "Technical blueprint diagram showing three layered acrylic transparent panes of an aircraft window.",
+      "imagen": "Cutaway technical illustration of an airplane window showing three separate transparent acrylic panes layered inside the fuselage wall, clean educational look, soft studio lighting",
       "emocion": "normal",
       "posicion": "grande_izq",
       "video": "airplane window blueprint"
     },
     {
       "texto": "El pequeño orificio en el panel medio equilibra gradualmente la presión del aire entre la cabina y el vidrio exterior.",
-      "imagen": "Close-up of airflow moving through a microscopic circular vent hole in clear aircraft acrylic.",
+      "imagen": "Macro shot of air flowing through a tiny circular hole in a clear acrylic pane, visible light-blue airflow lines passing through, balanced pressure, clean background",
       "emocion": "normal",
       "posicion": "abajo_der",
       "video": "air pressure vent"
     },
     {
       "texto": "Además, permite que la humedad escape libremente, evitando que la ventana se congele o se nuble por completo durante el vuelo.",
-      "imagen": "Clear airplane window with tiny frost crystals melting away into thin mist in bright daylight.",
+      "imagen": "Close-up of an airplane window with frost crystals forming on the outer pane while the inner pane stays perfectly clear, bright sunlight, icy blue tones",
       "emocion": "feliz",
       "posicion": "asoma_izq",
       "video": "frost on window"
     },
     {
       "texto": "Un diseño tan perfecto y simple que hace seguro viajar mirando... ese diminuto agujero en la ventana del avión.",
-      "imagen": "Cinematic warm sunrise light glowing through an empty passenger airplane window frame.",
+      "imagen": "Cozy view from inside an empty airplane cabin seat looking out the window at a golden sunset above the clouds, warm light, peaceful mood",
       "emocion": "feliz",
       "posicion": "grande_der",
       "video": "airplane window sunrise"

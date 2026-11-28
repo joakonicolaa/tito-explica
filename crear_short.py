@@ -49,22 +49,62 @@ def pose(nombre):
 EMOCIONES = ["sorprendido", "normal", "preocupado", "normal", "feliz", "enojado", "feliz"]
 MODELO_UPSCALE = AQUI / "models" / "realesr-animevideov3.pth"
 URL_MODELO = "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-animevideov3.pth"
-ESTILO_FONDO = ("3D cartoon render, pixar style, vibrant colors, cinematic lighting, "
-                "highly detailed environment, vertical composition, no text")
+ESTILO_FONDO = ("Semi-realistic 3D animated movie style, Pixar quality, vibrant colors, "
+                "cinematic lighting, highly detailed, vertical composition, no text, no letters")
+CF_CUENTA = os.environ.get("CF_ACCOUNT_ID", "ac0308a68cb3763283947288d63d4b33")  # no es secreto
+# modelos de Cloudflare Workers AI (gratis), en orden de preferencia
+CF_MODELOS = ["black-forest-labs/flux-2-klein-9b", "black-forest-labs/flux-2-dev",
+              "leonardo/lucid-origin", "leonardo/phoenix-1.0"]
 
 
 # ---------- imágenes ----------
-def descargar_imagen(prompt, destino, semilla):
+def _cloudflare(modelo, prompt, semilla):
+    """Genera una imagen 768x1344 con Cloudflare Workers AI. El token lo pone el proxy."""
+    import base64, uuid
+    url = f"https://api.cloudflare.com/client/v4/accounts/{CF_CUENTA}/ai/run/@cf/{modelo}"
+    token = os.environ.get("CF_API_TOKEN", "proxy-injected")
+    campos = {"prompt": prompt[:1900], "width": 768, "height": 1344, "seed": semilla}
+    if modelo.startswith("black-forest-labs/flux-2"):   # FLUX.2 pide multipart/form-data
+        lim = uuid.uuid4().hex
+        cuerpo = b"".join(
+            f"--{lim}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode()
+            for k, v in campos.items()) + f"--{lim}--\r\n".encode()
+        tipo = f"multipart/form-data; boundary={lim}"
+    else:
+        cuerpo, tipo = json.dumps({**campos, "num_steps": 25}).encode(), "application/json"
+    req = urllib.request.Request(url, data=cuerpo, headers={
+        "Authorization": f"Bearer {token}", "Content-Type": tipo})
+    with urllib.request.urlopen(req, timeout=240) as r:
+        datos, ctype = r.read(), r.headers.get("Content-Type", "")
+    if "json" in ctype:
+        return base64.b64decode(json.loads(datos)["result"]["image"])
+    return datos
+
+
+def _pollinations(prompt, semilla):
     url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt[:900])
            + f"?width=768&height=1344&nologo=true&seed={semilla}")
-    for intento in range(8):
+    with urllib.request.urlopen(url, timeout=180) as r:
+        return r.read()
+
+
+def descargar_imagen(prompt, destino, semilla):
+    """Cloudflare (FLUX.2, buena calidad) y, si falla, Pollinations como último recurso."""
+    for modelo in CF_MODELOS:
+        for intento in range(2):
+            try:
+                destino.write_bytes(_cloudflare(modelo, prompt, semilla))
+                return
+            except Exception as e:
+                print(f"   {modelo.split('/')[-1]} falló ({e}); reintento")
+                time.sleep(5)
+    for intento in range(5):
         try:
-            with urllib.request.urlopen(url, timeout=180) as r:
-                destino.write_bytes(r.read())
-            time.sleep(5)  # respetar el límite gratuito
+            destino.write_bytes(_pollinations(prompt, semilla))
+            time.sleep(5)
             return
         except Exception as e:
-            print(f"   reintento imagen ({e})")
+            print(f"   reintento Pollinations ({e})")
             time.sleep(15 + 10 * intento)
     raise RuntimeError("No se pudo generar la imagen")
 
@@ -271,7 +311,7 @@ async def main(ruta_guion):
             clips.append(mp4); audios.append(mp3)
             continue
         if not raw.exists():
-            descargar_imagen(f"{estilo}, {esc['imagen']}, no people, no characters", raw, semilla + i)
+            descargar_imagen(f"{estilo}. {esc['imagen']}. No people, no characters.", raw, semilla + i)
         if not fondo.exists():
             reescalar(raw, fondo)
         clip_escena(fondo, d + TRANS, mp4, i, palabras, emocion, posicion)
