@@ -40,5 +40,5 @@ python crear_short.py guiones/vias_tren.json
 
 ## Ajustes
 - **Voz y velocidad:** cambia `VOZ` y `VELOCIDAD` en `crear_short.py` (voces: `edge-tts --list-voices | grep es-`).
-- **Horarios:** cambia el `cron` en `.github/workflows/short_diario.yml`. Está en UTC; por defecto genera 2 videos al día.
+- **Horarios:** cambia el `cron` en `.github/workflows/short_diario.yml`. Está en UTC; por defecto genera 1 video al día (19:13 hora Argentina).
 - **Estilo de los fondos:** cambia `ESTILO_FONDO` en `crear_short.py`. **Personaje (Tito):** colores y expresiones en `personaje.py` (ejecútalo para regenerarlo).

@@ -40,7 +40,15 @@ Devuelve SOLO JSON válido con este formato:
 def main():
     clave = os.environ["GEMINI_API_KEY"]
     usados = USADOS.read_text(encoding="utf-8").strip().splitlines() if USADOS.exists() else []
-    cuerpo = {"contents": [{"parts": [{"text": PROMPT.format(usados="; ".join(usados[-200:]) or "ninguno")}]}],
+    ideas = Path("temas_ideas.txt")
+    tema = ""
+    if ideas.exists():  # usar primero los temas de la lista (los virales que apuntaste)
+        pendientes = [t for t in ideas.read_text(encoding="utf-8").splitlines() if t.strip()]
+        if pendientes:
+            tema = pendientes[0]
+            ideas.write_text("\n".join(pendientes[1:]) + "\n", encoding="utf-8")
+    cuerpo = {"contents": [{"parts": [{"text": PROMPT.format(usados="; ".join(usados[-200:]) or "ninguno")
+                                     + (f"\n\nTEMA OBLIGATORIO de este video: {tema}" if tema else "")}]}],
               "generationConfig": {"temperature": 1.0, "responseMimeType": "application/json"}}
     req = urllib.request.Request(
         f"https://generativelanguage.googleapis.com/v1beta/models/{MODELO}:generateContent?key={clave}",
