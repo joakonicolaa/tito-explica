@@ -35,7 +35,6 @@ Devuelve SOLO JSON válido con este formato:
  "tags": ["..."],
  "escenas": [{{"texto": "frase narrada", "imagen": "descripción EN INGLÉS solo del ESCENARIO u objetos de la escena (sin personas ni personajes), concreta y visual", "video": "2-3 palabras EN INGLÉS para buscar un clip de stock real de la escena, ej: rain railway"}}]}}"""
 
-ESTILO = None  # el estilo de fondo vive en crear_short.py (ESTILO_FONDO)
 
 
 def main():
