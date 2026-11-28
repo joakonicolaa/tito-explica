@@ -65,14 +65,16 @@ def banner():
     # franja central (zona segura 1546x423)
     d.polygon([(0, 560), (W, 470), (W, 960), (0, 1050)], fill=(255, 150, 45, 255))
     d.polygon([(0, 590), (W, 500), (W, 930), (0, 1020)], fill=(255, 196, 61, 255))
-    texto_borde(d, (1390, 650), NOMBRE, ImageFont.truetype(FONT, 165), "#FFFFFF", borde=14)
-    texto_borde(d, (1390, 790), LEMA, ImageFont.truetype(FONT, 46), "#24345E", borde=0, sombra=False)
+    texto_borde(d, (1410, 640), NOMBRE, ImageFont.truetype(FONT, 140), "#FFFFFF", borde=14)
+    texto_borde(d, (1410, 770), LEMA, ImageFont.truetype(FONT, 38), "#24345E", borde=0, sombra=False)
     # Tito asomándose
-    t = tito("sorprendido", True).resize((520, 953), Image.LANCZOS).rotate(-12, expand=True, resample=Image.BICUBIC)
-    im.alpha_composite(t, (150, 300))
+    # Tito (cabeza y torso) dentro de la zona segura del móvil (x 507-2053, y 508-931)
+    t = tito("sorprendido", True).crop((40, 80, 560, 830))
+    t = t.resize((int(t.width * 410 / t.height), 410), Image.LANCZOS)
+    im.alpha_composite(t, (560, 515))
     # sello "video nuevo cada día"
-    d.rounded_rectangle((1190, 845, 1590, 915), 30, fill="#D93A3A", outline="#151515", width=6)
-    d.text((1390, 880), "NUEVO VIDEO CADA DÍA", font=ImageFont.truetype(FONT, 32), fill="white", anchor="mm")
+    d.rounded_rectangle((1170, 828, 1650, 897), 34, fill="#D93A3A", outline="#151515", width=6)
+    d.text((1410, 862), "NUEVO VIDEO CADA DÍA", font=ImageFont.truetype(FONT, 32), fill="white", anchor="mm")
     im.convert("RGB").save(R / "canal" / "banner.png")
     # vista previa con zona segura marcada
     p = im.copy(); ImageDraw.Draw(p).rectangle(((W-1546)//2, (H-423)//2, (W+1546)//2, (H+423)//2), outline="red", width=6)
