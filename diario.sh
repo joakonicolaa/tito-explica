@@ -5,8 +5,14 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+pendiente=""
+for f in $(ls -r guiones/20*.json 2>/dev/null); do   # guion ya escrito que aún no tiene video
+  [ -f "listos/$(basename "$f" .json).mp4" ] || { pendiente="$f"; break; }
+done
 if [ $# -ge 1 ]; then
   guion="$1"
+elif [ -n "$pendiente" ]; then
+  guion="$pendiente"
 else
   guion=$(GEMINI_API_KEY="${GEMINI_API_KEY:-proxy-injected}" python3 generar_guion.py)
 fi

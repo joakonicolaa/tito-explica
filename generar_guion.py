@@ -54,14 +54,14 @@ def main():
               "messages": [{"role": "user", "content": texto_prompt}]}
     texto, ultimo_error = None, None
     for intento in range(3):                       # varios modelos por si uno está saturado (503)
-        for modelo in [MODELO, "gemini-flash-latest", "gemini-2.5-pro", "gemini-pro-latest"]:
+        for modelo in [MODELO, "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-pro-latest"]:
             cuerpo["model"] = modelo
             req = urllib.request.Request(
                 "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
                 data=json.dumps(cuerpo).encode(),
                 headers={"Content-Type": "application/json", "Authorization": f"Bearer {clave}"})
             try:
-                with urllib.request.urlopen(req, timeout=180) as r:
+                with urllib.request.urlopen(req, timeout=100) as r:
                     texto = json.load(r)["choices"][0]["message"]["content"]
                 break
             except Exception as e:

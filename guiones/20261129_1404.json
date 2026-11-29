@@ -1,0 +1,64 @@
+{
+  "titulo": "El jarrón chino que detectaba terremotos",
+  "titulo_youtube": "El jarrón chino que detectaba terremotos 🏺",
+  "pregunta": "¿Creías que los sismógrafos modernos fueron los primeros en existir? 👇",
+  "descripcion": "Descubre cómo un antiguo invento chino detectaba sismos a cientos de kilómetros sin tecnología moderna. #shorts #curiosidades #historia #ciencia",
+  "tags": [
+    "curiosidades",
+    "historia",
+    "ciencia",
+    "shorts",
+    "inventos antiguos"
+  ],
+  "escenas": [
+    {
+      "texto": "Hace casi dos mil años, un ingenioso inventor chino diseñó una vasija de bronce capaz de sentir sismos invisibles.",
+      "imagen": "Close-up of a massive ancient bronze vessel with intricate dragon motifs, set inside a traditional wooden Chinese hall, dramatic warm candlelight, cinematic lighting, photorealistic, no people, no text",
+      "emocion": "sorprendido",
+      "posicion": "centro",
+      "video": "ancient bronze vessel"
+    },
+    {
+      "texto": "El imperio sufría constantes terremotos devastadores y necesitaban saber exactamente de dónde venían los temblores para enviar ayuda.",
+      "imagen": "Wide shot of a ruined ancient Chinese village after a disaster, dusty atmosphere, dramatic clouds, moody lighting, highly detailed environment, no people, no text",
+      "emocion": "preocupado",
+      "posicion": "abajo_izq",
+      "video": "ancient ruins disaster"
+    },
+    {
+      "texto": "En el exterior del jarrón, ocho dragones metálicos sostenían en sus fauces pequeñas bolas de bronce listas para caer.",
+      "imagen": "Macro shot of a detailed bronze dragon sculpture head holding a metal ball in its mouth, museum exhibition lighting, shallow depth of field, no people, no text",
+      "emocion": "normal",
+      "posicion": "grande_der",
+      "video": "bronze dragon sculpture"
+    },
+    {
+      "texto": "En su interior, un pesado péndulo invisible oscilaba ante la más mínima vibración imperceptible para los humanos.",
+      "imagen": "Cross-section or interior view of a mechanical pendulum inside a dark metallic container, technical design aesthetic, dramatic moody lighting, no people, no text",
+      "emocion": "normal",
+      "posicion": "asoma_izq",
+      "video": "mechanical pendulum"
+    },
+    {
+      "texto": "Cuando la tierra temblaba, el péndulo se inclinaba, abría la boca del dragón y la esfera caía resonando en un sapo.",
+      "imagen": "Close-up of a bronze toad statue sitting directly beneath a dragon mouth on an ornate pedestal, dramatic side lighting, high contrast, no people, no text",
+      "emocion": "sorprendido",
+      "posicion": "abajo_der",
+      "video": "bronze toad statue"
+    },
+    {
+      "texto": "El sonido indicaba la dirección exacta del desastre natural antes de que llegara la noticia a la capital.",
+      "imagen": "Low angle shot of an ancient Chinese imperial palace tower against a dramatic sunset sky, epic composition, cinematic colors, no people, no text",
+      "emocion": "feliz",
+      "posicion": "grande_izq",
+      "video": "ancient palace sunset"
+    },
+    {
+      "texto": "Y todo eso lo lograba, hace casi dos mil años, una simple vasija de bronce capaz de sentir sismos invisibles.",
+      "imagen": "Wide shot of an ancient ornate bronze scientific instrument on a stone pedestal inside a dimly lit temple, mysterious atmosphere, no people, no text",
+      "emocion": "sorprendido",
+      "posicion": "asoma_der",
+      "video": "ancient scientific instrument"
+    }
+  ]
+}
