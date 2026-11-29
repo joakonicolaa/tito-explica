@@ -5,7 +5,7 @@ Necesita la variable GEMINI_API_KEY (gratis en https://aistudio.google.com/apike
 Evita temas repetidos leyendo temas_usados.txt.
 Uso: python generar_guion.py  -> imprime la ruta del JSON creado
 """
-import json, os, re, sys, urllib.request
+import json, os, re, sys, time, urllib.request
 from datetime import datetime
 from pathlib import Path
 
@@ -52,12 +52,26 @@ def main():
     cuerpo = {"model": MODELO, "temperature": 1.0,
               "response_format": {"type": "json_object"},
               "messages": [{"role": "user", "content": texto_prompt}]}
-    req = urllib.request.Request(
-        "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-        data=json.dumps(cuerpo).encode(),
-        headers={"Content-Type": "application/json", "Authorization": f"Bearer {clave}"})
-    with urllib.request.urlopen(req, timeout=180) as r:
-        texto = json.load(r)["choices"][0]["message"]["content"]
+    texto, ultimo_error = None, None
+    for intento in range(3):                       # varios modelos por si uno está saturado (503)
+        for modelo in [MODELO, "gemini-flash-latest", "gemini-2.5-pro", "gemini-pro-latest"]:
+            cuerpo["model"] = modelo
+            req = urllib.request.Request(
+                "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+                data=json.dumps(cuerpo).encode(),
+                headers={"Content-Type": "application/json", "Authorization": f"Bearer {clave}"})
+            try:
+                with urllib.request.urlopen(req, timeout=180) as r:
+                    texto = json.load(r)["choices"][0]["message"]["content"]
+                break
+            except Exception as e:
+                ultimo_error = e
+                print(f"   {modelo}: {e}", file=sys.stderr)
+        if texto:
+            break
+        time.sleep(60)
+    if not texto:
+        raise RuntimeError(f"Gemini no respondió: {ultimo_error}")
     g = json.loads(re.sub(r"^```(json)?|```$", "", texto.strip()))
 
     nombre = datetime.now().strftime("%Y%m%d_%H%M")

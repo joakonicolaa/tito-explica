@@ -111,6 +111,9 @@ def descargar_imagen(prompt, destino, semilla):
             except Exception as e:
                 print(f"   {modelo.split('/')[-1]} falló ({e}); reintento")
                 time.sleep(5)
+    if os.environ.get("PERMITIR_POLLINATIONS") != "1":
+        raise RuntimeError("Sin cupo de Cloudflare: no genero imágenes de baja calidad "
+                           "(PERMITIR_POLLINATIONS=1 para permitirlo)")
     for intento in range(5):
         try:
             destino.write_bytes(_pollinations(prompt, semilla))
