@@ -1,0 +1,58 @@
+{
+  "titulo": "Por qué en Japón empujan a los pasajeros",
+  "titulo_youtube": "Por qué en Japón empujan a los pasajeros 🚆",
+  "pregunta": "¿Te imaginas que un empleado te empuje para cerrar las puertas del metro? 👇",
+  "descripcion": "Descubre el curioso trabajo de los empujadores profesionales de trenes en Tokio para mantener la puntualidad perfecta. #shorts #curiosidades #historia #japon",
+  "tags": [
+    "japon",
+    "trenes",
+    "tokio",
+    "curiosidades",
+    "transporte",
+    "shorts"
+  ],
+  "escenas": [
+    {
+      "texto": "En las horas punta de Tokio, un ejército de empleados se dedica exclusivamente a empujar personas dentro de los vagones.",
+      "imagen": "Wide shot of a crowded Tokyo subway station platform during rush hour, showing dense crowds of commuters waiting behind safety yellow lines, realistic lighting, documentary style, no people's faces visible, no text.",
+      "emocion": "sorprendido",
+      "posicion": "abajo_izq",
+      "video": "crowded subway station"
+    },
+    {
+      "texto": "El sistema ferroviario japonés es tan preciso y milimétrico que un retraso de segundos causa caos en toda la ciudad.",
+      "imagen": "Close-up of a Japanese train conductor checking a pocket watch with intense focus, station platform background blurred, metallic sheen, cinematic lighting, no text.",
+      "emocion": "preocupado",
+      "posicion": "asoma_der",
+      "video": "conductor checking watch"
+    },
+    {
+      "texto": "Para evitar que las puertas abiertas bloqueen la salida, estos trabajadores aseguran que ningún abrigo o bolso quede atrapado.",
+      "imagen": "Medium shot of train doors closing tightly in a modern urban station, sleek metallic silver train exterior, bright daylight, no people, no text.",
+      "emocion": "normal",
+      "posicion": "centro",
+      "video": "train doors closing"
+    },
+    {
+      "texto": "Con guantes blancos impecables y movimientos sincronizados, presionan con fuerza la espalda de los pasajeros rezagados.",
+      "imagen": "Close-up of white gloved hands pushing against a flat surface, professional uniform sleeve, clean minimalist background, studio lighting, no people's faces, no text.",
+      "emocion": "feliz",
+      "posicion": "grande_izq",
+      "video": "white gloves pushing"
+    },
+    {
+      "texto": "Esta extrema medida garantiza que los trenes arranquen exactamente en el segundo programado casi sin retrasos.",
+      "imagen": "Low angle wide shot of a bullet train speeding past on elevated tracks against a clear blue sky, motion blur, modern engineering, no text.",
+      "emocion": "normal",
+      "posicion": "abajo_der",
+      "video": "bullet train speed"
+    },
+    {
+      "texto": "Por eso, un simple empujón matutino mantiene funcionando con precisión relojera a una de las metrópolis más grandes del planeta.",
+      "imagen": "Overhead drone shot of massive multi-level Tokyo train intersections and tracks glowing with city lights at twilight, architectural symmetry, no text.",
+      "emocion": "sorprendido",
+      "posicion": "asoma_izq",
+      "video": "tokyo tracks aerial"
+    }
+  ]
+}
